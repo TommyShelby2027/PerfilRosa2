@@ -1,296 +1,318 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WRS — Pixel Perfect</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-    <style>
-        /* RESET E CURSOR */
-        * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; cursor: default !important; }
-        body { height:100vh; display:flex; justify-content:center; align-items:center; background: radial-gradient(circle at top, #f391b78f, #cc7894 70%); overflow: hidden; }
-
-        /* CHUVA DE CORAÇÕES */
-        .hearts-container { position:fixed; top:0; left:0; width:100%; height:100%; overflow:hidden; z-index:-1; pointer-events:none; }
-        .falling-heart { position:absolute; width:20px; height:20px; background: radial-gradient(circle, #ff9ebb, #ff4f92); transform: rotate(45deg); animation: fall linear infinite; opacity:0.7; border-radius: 2px; }
-        .falling-heart::before, .falling-heart::after { content:""; position:absolute; width:20px; height:20px; background: inherit; border-radius:50%; }
-        .falling-heart::before { top:-10px; left:0; }
-        .falling-heart::after { left:-10px; top:0; }
-        @keyframes fall { 
-            0% { transform: translateY(-10vh) rotate(45deg) scale(0.5); opacity:0; } 
-            10% { opacity:0.8; } 
-            100% { transform: translateY(110vh) rotate(45deg) scale(1.2); opacity:0; } 
-        }
-
-        /* INTRO */
-        .intro { position:fixed; inset:0; background:#8f3c63; display:flex; justify-content:center; align-items:center; z-index:9999; transition:1s; }
-        .intro.hide { opacity:0; pointer-events:none; }
-        .enter-btn { padding:14px 40px; border-radius:30px; border:none; background:linear-gradient(90deg,#f579a8,#fc84b6); color:#fff; letter-spacing:2px; font-weight:600; cursor: pointer !important; }
-
-        /* WRAPPER E PROFILE */
-        .wrapper { display:flex; align-items:center; gap:0; position: relative; left: 100px; opacity:0; transition:1s; }
-        .wrapper.show { opacity:1; }
-
-        .profile { position:relative; width:390px; height:400px; padding:60px 10px 30px; border-radius:25px; background: rgba(235, 143, 181, 0.37); backdrop-filter: blur(25px); border:1px solid rgba(139, 21, 60, 0.075); box-shadow:0 30px 60px rgba(63, 33, 33, 0.7); color:#fff; z-index: 20; }
-        
-        /* 👇 POSIÇÃO ORIGINAL DA FOTO 👇 */
-        .avatar { position:absolute; top:-45px; left:-178px; width:200px; height:200px; border-radius:50%; border:21px solid #f3d3dfa1; overflow:hidden; z-index: 30; }
-        .avatar img { width:100%; height:100%; object-fit:cover; pointer-events: none; }
-
-        /* TABS */
-        .menu { position:absolute; top: 0; left:50%; transform:translateX(-50%); display:flex; gap:8px; background: rgba(241, 137, 177, 0.6); padding:6px; border-radius:0 0 26px 26px; z-index:100; border: 1px solid rgba(255,255,255,0.1); border-top: none; }
-        .menu span { font-size:12px; opacity:0.6; padding:6px 14px; border-radius:20px; transition: 0.3s; cursor: pointer !important; }
-        .menu .active { background:linear-gradient(90deg,#f798bf,#db859f); opacity:1; }
-        
-        .tabs-content { position: relative; top: -30px; height: 100%; }
-        .tab { display:none; animation: fade 0.5s ease forwards; height: 100%; overflow-y: auto; padding-right: 5px; }
-        .tab::-webkit-scrollbar { width: 4px; }
-        .tab::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
-        .tab.active { display:block; }
-        @keyframes fade { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-
-        /* 👇 PLAYER NA LINHA VERMELHA (JUSTO AO LADO DO PAINEL) 👇 */
-        .player { 
-            position: absolute; 
-            top: 153px; /* Alinhamento conforme o print da linha vermelha */
-            left: -171px; 
-            width:172px; padding:16px 15px 20px; border-radius:30px 30px 10px 10px; background: rgba(226, 147, 173, 0.6); backdrop-filter: blur(25px); color:#fff; text-align:center; box-shadow:0 10px 20px rgba(0,0,0,0.3); z-index: 10; border: 1px solid rgba(255,255,255,0.1); border-bottom: none; 
-        }
-        .player img { width:75px; height:75px; border-radius:50%; object-fit:cover; border:6px solid #d47096; animation: spin 6s linear infinite; animation-play-state: paused; pointer-events: none; }
-        .player.playing img { animation-play-state: running; }
-        @keyframes spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
-        .controls { margin-top: 10px; display: flex; justify-content: center; gap: 10px; align-items: center;}
-        .controls button { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer !important; }
-        
-        /* VOLUME SLIDER */
-        .volume-container { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; }
-        .volume-container input { width: 60px; height: 3px; cursor: pointer !important; accent-color: #ff4f92; }
-
-        /* EFEITO DE RASTRO */
-        .heart-particle { position: fixed; width: 10px; height: 10px; pointer-events: none; z-index: 999998; background: #f56e97; transform: rotate(45deg); animation: fadeOut 0.8s forwards; }
-        @keyframes fadeOut { to { transform: translateY(-15px) scale(0.5) rotate(45deg); opacity: 0; } }
-
-        /* ZOOM GALERIA */
-        .zoom-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.9); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:10000; }
-        .zoom-overlay.active { display:flex; }
-        .zoom-overlay img { max-width:90%; max-height:80%; border-radius:15px; pointer-events: none; }
-        .close-zoom { margin-top:20px; padding:10px 30px; border-radius:20px; border:none; background:#f579a8; color:#fff; font-weight: 600; cursor: pointer !important; }
-
-        /* GALERIA 3 POR LINHA */
-        .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; justify-items: center; padding-top: 10px; }
-        .gallery-grid img { width: 80px; border-radius: 10px; cursor: pointer !important; transition: 0.3s; pointer-events: auto; }
-
-        /* LISTA AMIGOS */
-        .friends-list { list-style: none; padding-top: 10px; }
-        .friends-list li { margin-bottom: 10px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WRS — Pixel Perfect</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --pink:#f579a8;
+  --pink-light:#ffc0d8;
+  --pink-soft:rgba(245,121,168,.16);
+  --rose:#8f3c63;
+  --ink:#351b2a;
+  --glass:rgba(235,143,181,.27);
+  --glass-strong:rgba(225,133,169,.42);
+  --white:rgba(255,255,255,.94);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'DM Sans',sans-serif;cursor:default!important}
+html,body{min-height:100%;width:100%}
+body{
+  min-height:100vh;overflow-x:hidden;color:var(--white);
+  background:radial-gradient(ellipse at 18% 10%,#f7a7c4 0%,transparent 38%),
+             radial-gradient(ellipse at 85% 88%,#b96c8b 0%,transparent 40%),
+             linear-gradient(135deg,#d98aa7 0%,#c97898 48%,#9d526f 100%);
+}
+button,.menu-item,.gallery-grid img{cursor:pointer!important}
+.hearts-container{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.falling-heart{position:absolute;width:13px;height:13px;background:linear-gradient(135deg,#ffb4ce,#ff4f92);transform:rotate(45deg);animation:fall linear infinite;opacity:.65;border-radius:2px}
+.falling-heart:before,.falling-heart:after{content:"";position:absolute;width:13px;height:13px;background:inherit;border-radius:50%}
+.falling-heart:before{top:-6.5px;left:0}.falling-heart:after{left:-6.5px;top:0}
+@keyframes fall{0%{transform:translateY(-8vh) rotate(45deg) scale(.55);opacity:0}12%{opacity:.7}100%{transform:translateY(110vh) rotate(405deg) scale(1.15);opacity:0}}
+.intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(circle at center,#c66d91,#7e3658 75%);transition:opacity .8s,visibility .8s}
+.intro:before,.intro:after{content:"";position:absolute;width:min(70vw,620px);aspect-ratio:1;border:1px solid rgba(255,255,255,.16);border-radius:50%;pointer-events:none}
+.intro:after{width:min(52vw,460px)}
+.intro.hide{opacity:0;visibility:hidden;pointer-events:none}
+.intro-inner{position:relative;z-index:1;text-align:center}
+.intro-kicker{font-size:10px;letter-spacing:.42em;text-transform:uppercase;opacity:.75;margin-bottom:18px}
+.intro-title{font:italic 500 clamp(4rem,10vw,7.5rem)/.95 'Playfair Display',serif;text-shadow:0 15px 45px rgba(54,16,35,.24);margin-bottom:34px}
+.enter-btn{padding:14px 42px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:linear-gradient(100deg,#f579a8,#fc9fc1);color:#fff;letter-spacing:.2em;font-size:11px;font-weight:700;box-shadow:0 12px 35px rgba(72,24,48,.2);transition:.25s}
+.enter-btn:hover{transform:translateY(-3px);box-shadow:0 18px 42px rgba(72,24,48,.3)}
+.page-shell{position:relative;z-index:2;width:min(1120px,calc(100% - 40px));min-height:100vh;margin:auto;padding:42px 0;display:flex;align-items:center;opacity:0;transform:translateY(12px);transition:opacity .8s,transform .8s}
+.page-shell.show{opacity:1;transform:none}
+.layout{width:100%;display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:stretch}
+.sidebar,.main-card{background:var(--glass);border:1px solid rgba(255,255,255,.24);box-shadow:0 28px 70px rgba(67,27,46,.22);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.sidebar{border-radius:28px;padding:28px 22px;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:600px}
+.avatar{width:142px;height:142px;border-radius:50%;padding:8px;background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.4);box-shadow:0 15px 35px rgba(73,26,47,.2);margin:6px 0 20px}
+.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none}
+.brand{font:500 30px 'Playfair Display',serif;letter-spacing:.02em}
+.brand-sub{font-size:9px;letter-spacing:.3em;text-transform:uppercase;opacity:.65;margin:5px 0 24px}
+.menu{display:grid;gap:8px;width:100%;margin-bottom:22px}
+.menu-item{border:1px solid transparent;border-radius:13px;padding:12px 14px;color:#fff;background:rgba(255,255,255,.08);font-size:11px;letter-spacing:.13em;font-weight:700;text-align:left;transition:.2s}
+.menu-item:hover,.menu-item.active{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3);transform:translateX(3px)}
+.menu-item span{display:inline-block;width:25px;opacity:.85}
+.player{width:100%;margin-top:auto;padding:17px 14px 15px;border-radius:20px;background:rgba(111,47,76,.2);border:1px solid rgba(255,255,255,.18);text-align:center}
+.player-label{font-size:9px;letter-spacing:.22em;text-transform:uppercase;opacity:.65;margin-bottom:12px}
+.cover{width:82px;height:82px;object-fit:cover;border-radius:50%;border:5px solid rgba(255,255,255,.35);box-shadow:0 8px 22px rgba(52,20,35,.25);animation:spin 8s linear infinite;animation-play-state:paused;pointer-events:none}
+.player.playing .cover{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+#musicName{font-size:10px;line-height:1.5;min-height:30px;margin:12px 0 7px;display:block}
+.controls{display:flex;justify-content:center;align-items:center;gap:15px}
+.controls button{border:0;background:transparent;color:#fff;font-size:18px;padding:5px}
+.controls #playBtn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);font-size:14px}
+.volume-container{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:10px;font-size:10px}
+.volume-container input{width:85px;accent-color:#ff4f92}
+.main-card{min-height:600px;border-radius:28px;padding:34px;position:relative;overflow:hidden}
+.main-card:before{content:"";position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent)}
+.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:12px}
+.eyebrow{font-size:10px;letter-spacing:.28em;text-transform:uppercase;opacity:.68}
+.status{font-size:9px;letter-spacing:.12em;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18)}
+.status:before{content:"";display:inline-block;width:6px;height:6px;background:#b9f2ca;border-radius:50%;margin-right:7px;box-shadow:0 0 8px #b9f2ca}
+.tab{display:none;animation:fade .4s ease}
+.tab.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hero{min-height:450px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:20px 5%}
+.hero-small{font-size:10px;letter-spacing:.35em;text-transform:uppercase;opacity:.7;margin-bottom:17px}
+.hero h1{font:500 clamp(3.4rem,8vw,6.4rem)/.98 'Playfair Display',serif;letter-spacing:-.055em;margin-bottom:20px}
+.hero h1 em{font-weight:500;color:#ffe1ec}
+.hero p{max-width:470px;font-size:13px;line-height:2;opacity:.82}
+.hero-line{width:65px;height:2px;background:#ffe1ec;margin:28px 0 0}
+.section-title{font:500 34px 'Playfair Display',serif;margin-bottom:9px}
+.section-sub{font-size:11px;opacity:.65;letter-spacing:.08em;margin-bottom:25px}
+.friends-list{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.friends-list li{padding:16px;border-radius:14px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13);font-size:12px}
+.friends-list li span{display:block;font-size:9px;opacity:.6;letter-spacing:.15em;margin-bottom:5px}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gallery-grid div{aspect-ratio:1.1;border-radius:15px;overflow:hidden;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1)}
+.gallery-grid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.gallery-grid div:hover img{transform:scale(1.08)}
+.heart-particle{position:fixed;width:9px;height:9px;pointer-events:none;z-index:9998;background:#f56e97;transform:rotate(45deg);animation:particle .8s forwards}
+.heart-particle:before,.heart-particle:after{content:"";position:absolute;width:9px;height:9px;background:inherit;border-radius:50%}
+.heart-particle:before{top:-4.5px}.heart-particle:after{left:-4.5px}
+@keyframes particle{to{transform:translateY(-18px) scale(.4) rotate(45deg);opacity:0}}
+.zoom-overlay{position:fixed;inset:0;background:rgba(48,15,32,.92);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:10000;padding:20px;backdrop-filter:blur(10px)}
+.zoom-overlay.active{display:flex}
+.zoom-overlay img{max-width:min(850px,90vw);max-height:78vh;border-radius:16px;border:1px solid rgba(255,255,255,.4);pointer-events:none}
+.close-zoom{margin-top:18px;padding:11px 30px;border:0;border-radius:999px;background:#f579a8;color:#fff;font-size:10px;letter-spacing:.15em;font-weight:700}
+@media(max-width:760px){
+ .page-shell{width:min(560px,calc(100% - 24px));padding:16px 0 28px;align-items:flex-start}
+ .layout{grid-template-columns:1fr;gap:12px}
+ .sidebar{min-height:unset;padding:22px 18px}
+ .avatar{width:108px;height:108px;margin:0 0 12px}
+ .brand{font-size:25px}.brand-sub{margin-bottom:17px}
+ .menu{display:flex;justify-content:center;flex-wrap:wrap;margin-bottom:15px}
+ .menu-item{padding:10px 12px;font-size:9px}
+ .player{max-width:330px;margin-top:0}
+ .main-card{min-height:430px;padding:23px 18px}
+ .hero{min-height:350px;padding:15px 3%}
+ .hero h1{font-size:clamp(3.3rem,15vw,5rem)}
+ .friends-list{grid-template-columns:1fr}
+}
+@media(max-width:420px){.gallery-grid{gap:7px}.gallery-grid div{border-radius:10px}.main-card{padding:20px 14px}.topline{margin-bottom:18px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body oncontextmenu="return false" onselectstart="return false" ondragstart="return false">
-
 <div class="intro" id="intro">
+  <div class="intro-inner">
+    <div class="intro-kicker">welcome to my space</div>
+    <div class="intro-title">Bienvenidos</div>
     <button class="enter-btn" id="enterBtn">ENTRAR</button>
+  </div>
 </div>
-
 <div class="hearts-container" id="heartsBg"></div>
-
-<div class="zoom-overlay" id="zoomOverlay">
-    <img src="" id="zoomImg">
-    <button class="close-zoom" onclick="closeZoom()">VOLTAR</button>
+<div class="zoom-overlay" id="zoomOverlay" onclick="closeZoom()">
+  <img src="" id="zoomImg" alt="Foto ampliada">
+  <button class="close-zoom" onclick="event.stopPropagation();closeZoom()">VOLTAR</button>
 </div>
 
-<div class="wrapper" id="mainWrapper">
-    <div class="profile">
-        <div class="avatar"><img src="https://i.imgur.com/YDKnxJi.jpeg"></div>
-        
-        <div class="player" id="playerBox">
-            <img id="cover" src="https://xatimg.com/image/qK8We4sUV6i7.png">
-            <div style="font-size:10px; margin:10px 0; height: 30px; overflow: hidden;">
-                <span id="musicName">Cargando...</span>
-            </div>
-            <div class="controls">
-                <button onclick="prev()">⏮</button>
-                <button onclick="togglePlay()" id="playBtn">▶</button>
-                <button onclick="next()">⏭</button>
-            </div>
-            <div class="volume-container">
-                <span style="font-size: 10px;">🔊</span>
-                <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.5" oninput="changeVolume(this.value)">
-            </div>
-            <audio id="mainAudio"></audio>
+<div class="page-shell" id="mainWrapper">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="avatar"><img src="https://i.imgur.com/YDKnxJi.jpeg" alt="Foto de perfil"></div>
+      <div class="brand">♥ Name ♥</div>
+      <div class="brand-sub">personal space</div>
+      <nav class="menu" id="tabMenu">
+        <button class="menu-item active" data-tab="perfil"><span>01</span> PERFIL</button>
+        <button class="menu-item" data-tab="amigos"><span>02</span> AMIGOS</button>
+        <button class="menu-item" data-tab="galeria"><span>03</span> GALERÍA</button>
+      </nav>
+      <section class="player" id="playerBox">
+        <div class="player-label">now playing</div>
+        <img class="cover" id="cover" src="https://xatimg.com/image/qK8We4sUV6i7.png" alt="Capa da música">
+        <span id="musicName">Cargando...</span>
+        <div class="controls">
+          <button onclick="prev()" aria-label="Música anterior">⏮</button>
+          <button onclick="togglePlay()" id="playBtn" aria-label="Reproduzir ou pausar">▶</button>
+          <button onclick="next()" aria-label="Próxima música">⏭</button>
         </div>
+        <div class="volume-container"><span>🔊</span><input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.5" oninput="changeVolume(this.value)"></div>
+        <audio id="mainAudio"></audio>
+      </section>
+    </aside>
 
-        <div class="menu" id="tabMenu">
-            <span class="active" data-tab="perfil">PERFIL</span>
-            <span data-tab="amigos">AMIGOS</span>
-            <span data-tab="galeria">GALERÍA</span>
+    <main class="main-card">
+      <div class="topline">
+        <div class="eyebrow">WRS / DIGITAL DIARY</div>
+        <div class="status">ONLINE</div>
+      </div>
+
+      <section class="tab active" id="perfil">
+        <div class="hero">
+          <div class="hero-small">a little piece of me</div>
+          <h1>♥ Name <em>♥</em></h1>
+          <p>Ela era assim... Meio desfragmentada. Mas em todos os fragmentos dos seus espelhos podia-se contemplar o reflexo do amor.</p>
+          <div class="hero-line"></div>
         </div>
+      </section>
 
-        <div class="tabs-content">
-            <div class="tab active" id="perfil">
-                <h1 style="text-align:center; font-size: 32px; padding-top: 20px;">♥ Name ♥</h1>
-                <p style="text-align:center; opacity:0.5; font-size: 12px; padding: 10px 10px;">Ela era assim... Meio desfragmentada. Mas em todos os fragmentos dos seus espelhos podia-se contemplar o reflexo do amor.</p>
-            </div>
+      <section class="tab" id="amigos">
+        <h2 class="section-title">Amigos</h2>
+        <p class="section-sub">PESSOAS ESPECIAIS</p>
+        <ul class="friends-list">
+          <li><span>FRIEND ID</span>ID: 123456</li>
+          <li><span>FRIEND ID</span>ID: 654321</li>
+          <li><span>FRIEND ID</span>ID: 142536</li>
+          <li><span>FRIEND ID</span>ID: 987654</li>
+          <li><span>FRIEND ID</span>ID: 456789</li>
+        </ul>
+      </section>
 
-            <div class="tab" id="amigos" style="text-align:center;">
-                 <ul class="friends-list">
-                     <li>ID: 123456</li>
-                     <li>ID: 654321</li>
-                     <li>ID: 142536</li>
-                     <li>ID: 987654</li>
-                     <li>ID: 456789</li>
-                 </ul>
-            </div>
-
-            <div class="tab" id="galeria">
-                <div class="gallery-grid">
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                    <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg"></div>
-                </div>
-            </div>
+      <section class="tab" id="galeria">
+        <h2 class="section-title">Galería</h2>
+        <p class="section-sub">MOMENTOS GUARDADOS</p>
+        <div class="gallery-grid">
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 1"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 2"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 3"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 4"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 5"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 6"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 7"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 8"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 9"></div>
+          <div onclick="openZoom(this)"><img src="https://i.imgur.com/0h6IQIZ.jpeg" alt="Foto 10"></div>
         </div>
-    </div>
+      </section>
+    </main>
+  </div>
 </div>
 
 <script>
-    document.onkeydown = function(e) {
-        if (e.keyCode == 123) return false;
-        if (e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false;
-        if (e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
-    };
-
-    const playlist = [
-        { name: "Eminem - You dont know", url: "https://www.dropbox.com/scl/fi/4y0lc0fi24e9yavn17psv/Eminem-you-dont-know.mp3.mp3?rlkey=zicb6spgqe3pv0gqnz3xc24zo&st=wy1w0icm&raw=1" },
-        { name: "The Sound of Silence – Rising to the Night", url: "https://www.dropbox.com/scl/fi/2y9zhx5zjsdxg3zljc2f9/sound-of-silence.mp3.mp3?rlkey=88zg0td3loy40uxmcm9rnk1jt&st=qty8093e&raw=1" },
-        { name: "Desireless - Voyage Voyage", url: "https://www.dropbox.com/scl/fi/2y9zhx5zjsdxg3zljc2f9/sound-of-silence.mp3.mp3?rlkey=88zg0td3loy40uxmcm9rnk1jt&st=0yenl8sh&raw=1" }
-    ];
-
-    let currentTrack = 0;
-    const audio = document.getElementById("mainAudio");
-    const playBtn = document.getElementById("playBtn");
-    const musicName = document.getElementById("musicName");
-    const playerBox = document.getElementById("playerBox");
-
-    function loadTrack(idx) {
-        audio.src = playlist[idx].url;
-        musicName.innerText = playlist[idx].name;
+  // Bloqueio básico de atalhos de visualização do código-fonte e ferramentas do navegador.
+  document.addEventListener('keydown', function(e) {
+    const key = (e.key || '').toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && key === 'u') {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
     }
-
-    function togglePlay() {
-        if (audio.paused) {
-            audio.play();
-            playBtn.innerText = "⏸";
-            playerBox.classList.add("playing");
-        } else {
-            audio.pause();
-            playBtn.innerText = "▶";
-            playerBox.classList.remove("playing");
-        }
+    if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i','j','c'].includes(key))) {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
     }
+  }, true);
 
-    function changeVolume(val) { audio.volume = val; }
-
-    function next() {
-        currentTrack = (currentTrack + 1) % playlist.length;
-        loadTrack(currentTrack);
-        audio.play();
-        playBtn.innerText = "⏸";
-        playerBox.classList.add("playing");
+  const playlist = [
+    {
+      name: "Avicii - Without You (Sound Rush Hardstyle Bootleg",
+      url: "https://www.dropbox.com/scl/fi/aegixxxxvyy4io0nbkky4/Avicii-Without-You-Sound-Rush-Hardstyle-Bootleg-MP3_128K.mp3?rlkey=cdz4nel7sd6yei8r3b4nm8r58&st=2ldonj76&raw=1"
+    },
+    {
+      name: "Billie Eilish - Bad Guy (Tiesto Remix)",
+      url: "https://www.dropbox.com/scl/fi/5egzcbhoow3h4u0csxp5s/Billie-Eilish-Bad-Guy-Ti-sto-Remix.mp3?rlkey=2p7vsfo6lv8oxmis7iv1nih2f&st=2ldonj76&raw=1"
     }
+  ];
 
-    function prev() {
-        currentTrack = (currentTrack - 1 + playlist.length) % playlist.length;
-        loadTrack(currentTrack);
-        audio.play();
-        playBtn.innerText = "⏸";
-        playerBox.classList.add("playing");
+  let currentTrack = 0;
+  const audio = document.getElementById("mainAudio");
+  const playBtn = document.getElementById("playBtn");
+  const musicName = document.getElementById("musicName");
+  const playerBox = document.getElementById("playerBox");
+
+  function loadTrack(idx) {
+    audio.src = playlist[idx].url;
+    musicName.innerText = playlist[idx].name;
+  }
+  function setPlayingState(playing) {
+    playBtn.innerText = playing ? "⏸" : "▶";
+    playerBox.classList.toggle("playing", playing);
+  }
+  function togglePlay() {
+    if (audio.paused) {
+      audio.play().then(() => setPlayingState(true)).catch(() => setPlayingState(false));
+    } else {
+      audio.pause();
+      setPlayingState(false);
     }
+  }
+  function changeVolume(val) { audio.volume = Number(val); }
+  function next() {
+    currentTrack = (currentTrack + 1) % playlist.length;
+    loadTrack(currentTrack);
+    audio.play().then(() => setPlayingState(true)).catch(() => setPlayingState(false));
+  }
+  function prev() {
+    currentTrack = (currentTrack - 1 + playlist.length) % playlist.length;
+    loadTrack(currentTrack);
+    audio.play().then(() => setPlayingState(true)).catch(() => setPlayingState(false));
+  }
+  audio.addEventListener("ended", next);
+  audio.addEventListener("pause", () => setPlayingState(false));
+  audio.addEventListener("play", () => setPlayingState(true));
 
-    document.getElementById("enterBtn").addEventListener("click", () => {
-        document.getElementById("intro").classList.add("hide");
-        document.getElementById("mainWrapper").classList.add("show");
-        loadTrack(currentTrack);
-        audio.volume = 0.5;
-        audio.play();
-        playBtn.innerText = "⏸";
-        playerBox.classList.add("playing");
-        startHeartRain();
+  document.getElementById("enterBtn").addEventListener("click", () => {
+    document.getElementById("intro").classList.add("hide");
+    document.getElementById("mainWrapper").classList.add("show");
+    loadTrack(currentTrack);
+    audio.volume = 0.5;
+    audio.play().then(() => setPlayingState(true)).catch(() => setPlayingState(false));
+    startHeartRain();
+  });
+
+  function startHeartRain() {
+    const container = document.getElementById("heartsBg");
+    for (let i = 0; i < 24; i++) createHeart(container);
+  }
+  function createHeart(container) {
+    const heart = document.createElement("div");
+    heart.className = "falling-heart";
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.animationDuration = (Math.random() * 5 + 6) + "s";
+    heart.style.animationDelay = (Math.random() * 5) + "s";
+    container.appendChild(heart);
+    heart.addEventListener("animationiteration", () => { heart.style.left = Math.random() * 100 + "vw"; });
+  }
+
+  const menuItems = document.querySelectorAll("#tabMenu .menu-item");
+  const tabs = document.querySelectorAll(".main-card .tab");
+  menuItems.forEach(item => {
+    item.addEventListener("click", () => {
+      menuItems.forEach(button => button.classList.remove("active"));
+      tabs.forEach(tab => tab.classList.remove("active"));
+      item.classList.add("active");
+      document.getElementById(item.dataset.tab).classList.add("active");
     });
+  });
 
-    function startHeartRain() {
-        const container = document.getElementById("heartsBg");
-        for (let i = 0; i < 20; i++) {
-            createHeart(container);
-        }
-    }
+  function openZoom(el) {
+    const img = el.querySelector("img");
+    document.getElementById("zoomImg").src = img.src;
+    document.getElementById("zoomOverlay").classList.add("active");
+  }
+  function closeZoom() { document.getElementById("zoomOverlay").classList.remove("active"); }
 
-    function createHeart(container) {
-        const heart = document.createElement("div");
-        heart.classList.add("falling-heart");
-        heart.style.left = Math.random() * 100 + "vw";
-        heart.style.animationDuration = (Math.random() * 5 + 5) + "s";
-        heart.style.animationDelay = (Math.random() * 5) + "s";
-        container.appendChild(heart);
-        heart.addEventListener('animationiteration', () => { heart.style.left = Math.random() * 100 + "vw"; });
-    }
-
-    const menuSpans = document.querySelectorAll('#tabMenu span');
-    const tabs = document.querySelectorAll('.tab');
-    menuSpans.forEach(span => {
-        span.addEventListener('click', () => {
-            menuSpans.forEach(s => s.classList.remove('active'));
-            tabs.forEach(t => t.classList.remove('active'));
-            span.classList.add('active');
-            const target = span.getAttribute('data-tab');
-            document.getElementById(target).classList.add('active');
-        });
-    });
-
-    function openZoom(el) {
-        const src = el.querySelector('img').src;
-        document.getElementById("zoomImg").src = src;
-        document.getElementById("zoomOverlay").classList.add("active");
-    }
-    function closeZoom() { document.getElementById("zoomOverlay").classList.remove("active"); }
-
-    document.addEventListener("mousemove", (e) => {
-        const p = document.createElement("div");
-        p.classList.add("heart-particle");
-        p.style.left = e.clientX + "px"; p.style.top = e.clientY + "px";
-        document.body.appendChild(p);
-        setTimeout(() => p.remove(), 800);
-    });
-</script>
-<script>
-  (function() {
-    // Seleciona todos os links da página
-    const links = document.querySelectorAll('a');
-    
-    links.forEach(link => {
-      const originalHref = link.getAttribute('href');
-      
-      // Ao passar o mouse: remove o href para esconder da barra de status
-      link.addEventListener('mouseenter', function() {
-        link.removeAttribute('href');
-      });
-      
-      // Ao tirar o mouse ou clicar: restaura o href para manter a funcionalidade
-      link.addEventListener('mouseleave', function() {
-        link.setAttribute('href', originalHref);
-      });
-      
-      link.addEventListener('mousedown', function() {
-        link.setAttribute('href', originalHref);
-      });
-    });
-  })();
+  document.addEventListener("mousemove", e => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const p = document.createElement("div");
+    p.className = "heart-particle";
+    p.style.left = e.clientX + "px";
+    p.style.top = e.clientY + "px";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 800);
+  });
 </script>
 </body>
 </html>
